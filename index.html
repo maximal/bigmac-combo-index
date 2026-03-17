@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Bootstrap demo</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+	      rel="stylesheet"
+	      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+	      crossorigin="anonymous">
+
+	<style>
+		footer {
+			opacity: 0.1;
+			transition: opacity 1s linear;
+			padding: 0.5rem;
+			margin-top: 1.5rem;
+		}
+
+		footer:hover {
+			opacity: 1;
+		}
+
+		.sijeko-link {
+			transition: color 1s linear;
+		}
+
+		.sijeko-link em {
+			transition: color 1s linear;
+		}
+
+		footer .sijeko-link:hover {
+			color: #ff7000;
+		}
+
+		.sijeko-link em {
+			color: #ff7000;
+			font-style: normal;
+		}
+
+		footer .sijeko-link:hover em {
+			color: blue;
+			color: var(--bs-link-hover-color-rgb);
+			color: rgba(var(--bs-link-hover-color-rgb), var(--bs-link-opacity, 1));
+		}
+	</style>
+</head>
+<body>
+
+<header class="text-center">
+	<h1>Индекс Бигмак-комбо</h1>
+</header>
+
+<main class="container">
+	<div class="row justify-content-center">
+		<div class="col-xxl-6 col-lg-8 col-md-10">
+			<p>
+				Примерно раз в&nbsp;месяц я&nbsp;хожу в&nbsp;«Макдональдс» (во&nbsp;«Вкусно
+				и&nbsp;Точку») и&nbsp;заказываю один и&nbsp;тот&nbsp;же набор: средний Бигмак-комбо
+				(Бигхит-комбо) с&nbsp;апельсиновым соком. Если меня нет в&nbsp;России, прошу кого-то
+				это&nbsp;сделать за&nbsp;меня.
+				Цену фиксирую
+				<a href="https://github.com/maximal/bigmac-combo-index/blob/main/data.tsv"
+				   target="_blank">в&nbsp;таблице</a>.
+			</p>
+
+			<p>
+				Получается расширенный личный аналог
+				<a href="https://ru.wikipedia.org/wiki/Индекс_бигмака" target="_blank">индекса
+					Бигмака</a>.
+			</p>
+		</div>
+	</div>
+
+
+	<canvas id="price-chart"></canvas>
+
+	<p class="small text-secondary">
+		← Исторические данные ещё дополняются...
+	</p>
+</main>
+
+<footer class="text-center small">
+	©
+	<a href="https://maximals.ru/" target="_blank">MaximAL</a>
+	из&nbsp;<a href="https://sijeko.ru/" class="sijeko-link" target="_blank">Sij<em>e</em>ko</a>
+	...–2021–2026
+	&middot;
+	<a href="https://github.com/maximal/bigmac-combo-index" target="_blank">GitHub</a>
+</footer>
+
+<!--
+<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
+        integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r"
+        crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js"
+        integrity="sha384-G/EV+4j2dNv+tEPo3++6LCgdCROaejBqfUeNjuKAiuXbjrxilcCdDz6ZAVfHWe1Y"
+        crossorigin="anonymous"></script>
+-->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/luxon/build/global/luxon.min.js"></script>
+<script
+	src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon/dist/chartjs-adapter-luxon.umd.min.js"></script>
+<script>
+	document.addEventListener('DOMContentLoaded', function () {
+		const canvas = document.getElementById('price-chart');
+		const labels = [];
+		const prices = [];
+		const notes = [];
+		const cities = [];
+
+		fetch('data.tsv').then(function (response) {
+			response.text().then(function (text) {
+				text.split('\n').forEach(function (line, index) {
+					if (index === 0) {
+						return;
+					}
+					const trimmed = line.trim();
+					if (trimmed === '') {
+						return;
+					}
+					const cols = trimmed.split('\t');
+					const date = cols[0];
+					const city = cols[1];
+					const price = cols[2];
+					const note = cols[6] ?? null;
+					labels.push(new Date(date + 'T00:00:00+03:00'));
+					prices.push(parseFloat(price));
+					notes.push(note);
+					cities.push(city);
+				});
+
+				new Chart(canvas, {
+					type: 'line',
+					data: {
+						labels: labels,
+						datasets: [{
+							label: 'Цена Бигмак-комбо в России',
+							data: prices,
+							//borderWidth: 1,
+							cubicInterpolationMode: 'monotone',
+						}],
+					},
+					options: {
+						responsive: true,
+						scales: {
+							x: {
+								type: 'time',
+								time: {
+									// Luxon format string
+									tooltipFormat: 'DD',
+									//displayFormats: 'DD',
+									round: 'day',
+								},
+								title: {
+									display: true,
+									text: 'Дата',
+								},
+								ticks: {
+									autoSkip: true,
+									maxRotation: 0,
+									major: {
+										enabled: true,
+									},
+									//color: function(context) {
+									//	return context.tick && context.tick.major ? '#FF0000' : 'rgba(0,0,0,0.1)';
+									//},
+									font: function (context) {
+										if (context.tick && context.tick.major) {
+											return {
+												weight: 'bold',
+											};
+										}
+									},
+								},
+							},
+							y: {
+								beginAtZero: true,
+								title: {
+									display: true,
+									text: 'Цена в рублях',
+								},
+							},
+						},
+						plugins: {
+							tooltip: {
+								callbacks: {
+									footer: function (tooltipItems) {
+										const index = tooltipItems[0].dataIndex;
+										return cities[index] + (notes[index] ? ('\n' + notes[index]) : '');
+									},
+								},
+							},
+						},
+					},
+				});
+			});
+		});
+	});
+</script>
+</body>
+</html>
